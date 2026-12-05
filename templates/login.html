@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход в QuizApp</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow">
+                    <div class="card-body">
+                        <h3 class="text-center mb-4">Вход / Регистрация</h3>
+                        
+                        <!-- Форма входа -->
+                        <form action="/login" method="POST" class="mb-4">
+                            <h5>Вход</h5>
+                            <input type="email" name="email" class="form-control mb-2" placeholder="Email" required>
+                            <input type="password" name="password" class="form-control mb-2" placeholder="Пароль" required>
+                            <button type="submit" class="btn btn-primary w-100">Войти</button>
+                        </form>
+
+                        <hr>
+
+                        <!-- Форма регистрации -->
+                        <form action="/register" method="POST">
+                            <h5>Регистрация</h5>
+                            <input type="text" name="name" class="form-control mb-2" placeholder="Имя" required>
+                            <input type="email" name="email" class="form-control mb-2" placeholder="Email" required>
+                            <input type="password" name="password" class="form-control mb-2" placeholder="Пароль" required>
+                            <button type="submit" class="btn btn-success w-100">Создать аккаунт</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

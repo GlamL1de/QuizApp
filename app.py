@@ -1,10 +1,11 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template, redirect, url_for, session, flash
 from flask_jwt_extended import (
     JWTManager, create_access_token, jwt_required, get_jwt_identity, get_jwt
 )
 from models import db, User, Quiz, Question, Option, TokenBlocklist
 
 app = Flask(__name__)
+app.config['SECRET_KEY'] = 'ui-secret-key'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql+psycopg2://postgres@localhost:5432/quizdb'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['JSON_AS_ASCII'] = False
@@ -105,6 +106,76 @@ def delete_quiz(quiz_id):
     db.session.delete(quiz)
     db.session.commit()
     return jsonify({"message": "Квиз удален"}), 200
+
+# --- UI МАРШРУТЫ (РЕНДЕРИНГ СТРАНИЦ) ---
+
+@app.route('/')
+def index():
+    # Если токен есть в сессии, идем на дашборд, иначе на страницу входа
+    if 'access_token' in session:
+        return redirect(url_for('dashboard'))
+    return render_template('login.html')
+
+@app.route('/login', methods=['POST'])
+def ui_login():
+    data = request.form
+    user = User.query.filter_by(email=data.get('email')).first()
+    if user and user.check_password(data.get('password')):
+        # Создаем токен и сохраняем его в сессию браузера
+        access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+        session['access_token'] = access_token
+        session['user_name'] = user.name
+        return redirect(url_for('dashboard'))
+    
+    flash('Неверный email или пароль', 'danger')
+    return redirect(url_for('index'))
+
+@app.route('/register', methods=['POST'])
+def ui_register():
+    data = request.form
+    if User.query.filter_by(email=data.get('email')).first():
+        flash('Этот email уже занят', 'warning')
+        return redirect(url_for('index'))
+        
+    user = User(email=data.get('email'), name=data.get('name'))
+    user.set_password(data.get('password'))
+    db.session.add(user)
+    db.session.commit()
+    
+    flash('Аккаунт создан! Теперь войдите.', 'success')
+    return redirect(url_for('index'))
+
+@app.route('/logout', methods=['POST'])
+def ui_logout():
+    session.pop('access_token', None) # Удаляем токен из сессии
+    session.pop('user_name', None)
+    return redirect(url_for('index'))
+
+# --- UI ДАШБОРД (ЗАЩИЩЕННЫЙ) ---
+
+@app.route('/dashboard')
+def dashboard():
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    
+    # Получаем список квизов из БД
+    quizzes = Quiz.query.all()
+    return render_template('dashboard.html', quizzes=quizzes, name=session.get('user_name'))
+
+@app.route('/quizzes/create', methods=['POST'])
+def ui_create_quiz():
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    
+    title = request.form.get('title')
+    if title:
+        # Создаем квиз. Привязываем к текущему пользователю.
+        # В реальном проекте ID берется из JWT токена, но для UI упростим.
+        quiz = Quiz(title=title, created_by=1) 
+        db.session.add(quiz)
+        db.session.commit()
+    
+    return redirect(url_for('dashboard'))
 
 if __name__ == '__main__':
     with app.app_context():
