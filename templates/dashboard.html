@@ -4,12 +4,79 @@
     <meta charset="UTF-8">
     <title>Мои Квизы</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+        .navbar {
+            background-color: #1a1a1a !important;
+            border-bottom: 2px solid #6a0dad;
+        }
+        .navbar-brand {
+            color: #b565ff !important;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        .card {
+            background-color: #1e1e1e;
+            border: 1px solid #6a0dad;
+            box-shadow: 0 4px 15px rgba(106, 13, 173, 0.2);
+        }
+        .list-group-item {
+            background-color: #1e1e1e;
+            color: #e0e0e0;
+            border-color: #333;
+            border-left: 4px solid #6a0dad;
+        }
+        .list-group-item:hover {
+            background-color: #2c2c2c;
+        }
+        h3 {
+            color: #b565ff;
+            margin-bottom: 20px;
+        }
+        .form-control {
+            background-color: #2c2c2c;
+            border: 1px solid #444;
+            color: #fff;
+        }
+        .form-control:focus {
+            background-color: #2c2c2c;
+            color: #fff;
+            border-color: #8a2be2;
+            box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25);
+        }
+        .btn-primary {
+            background-color: #6a0dad;
+            border-color: #6a0dad;
+        }
+        .btn-primary:hover {
+            background-color: #8a2be2;
+            border-color: #8a2be2;
+        }
+        .btn-outline-light {
+            color: #b565ff;
+            border-color: #b565ff;
+        }
+        .btn-outline-light:hover {
+            background-color: #6a0dad;
+            color: #fff;
+            border-color: #6a0dad;
+        }
+        .badge {
+            background-color: #4b0082 !important;
+            font-size: 0.9em;
+            padding: 6px 10px;
+            border-radius: 10px;
+        }
+    </style>
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-dark bg-dark px-4">
+<body>
+    <nav class="navbar navbar-dark px-4">
         <span class="navbar-brand">QuizApp</span>
         <div class="d-flex align-items-center">
-            <span class="text-white me-3">Привет, {{ name }}!</span>
+            <span class="text-light me-3">Привет, <span style="color: #b565ff; font-weight: bold;">{{ name }}</span>!</span>
             <form action="/logout" method="POST" class="m-0">
                 <button type="submit" class="btn btn-outline-light btn-sm">Выйти</button>
             </form>
@@ -25,10 +92,13 @@
                     {% for quiz in quizzes %}
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             {{ quiz.title }}
-                            <span class="badge bg-secondary">ID: {{ quiz.id }}</span>
+                            <div>
+                                <span class="badge me-2">ID: {{ quiz.id }}</span>
+                                <a href="/quizzes/{{ quiz.id }}/view" class="btn btn-sm btn-outline-light">Статистика</a>
+                            </div>
                         </li>
                     {% else %}
-                        <li class="list-group-item text-muted">Квизов пока нет. Создайте первый!</li>
+                        <li class="list-group-item text-muted" style="border-left: none;">Квизов пока нет. Создайте первый!</li>
                     {% endfor %}
                 </ul>
             </div>
@@ -36,10 +106,10 @@
             <!-- Форма создания квиза -->
             <div class="col-md-4">
                 <h3>Создать квиз</h3>
-                <div class="card shadow-sm">
+                <div class="card">
                     <div class="card-body">
-                        <form action="/quizzes/create" method="POST">
-                            <input type="text" name="title" class="form-control mb-2" placeholder="Название квиза" required>
+                        <form action="/quizzes/create_start" method="POST">
+                            <input type="text" name="title" class="form-control mb-3" placeholder="Название квиза" required>
                             <button type="submit" class="btn btn-primary w-100">Создать</button>
                         </form>
                     </div>

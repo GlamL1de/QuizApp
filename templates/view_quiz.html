@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Просмотр квиза</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: #e0e0e0; }
+        .card { background-color: #1e1e1e; border: 1px solid #6a0dad; }
+        h2, h4 { color: #b565ff; }
+        .list-group-item { background-color: #2c2c2c; color: #e0e0e0; border-color: #444; }
+        .correct { color: #00ff88; font-weight: bold; }
+        .btn-primary { background-color: #6a0dad; border-color: #6a0dad; }
+        .btn-primary:hover { background-color: #8a2be2; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="mb-0">Квиз: {{ quiz.title }}</h2>
+                {% if is_owner %}
+                <div>
+                    <a href="/quizzes/{{ quiz.id }}/edit_ui" class="btn btn-outline-light btn-sm" style="color: #b565ff; border-color: #b565ff;">Редактировать квиз</a>
+                    <form action="/quizzes/{{ quiz.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('Удалить весь квиз?');">
+                        <button type="submit" class="btn btn-danger btn-sm ms-2" style="background-color: #4b0082; border-color: #4b0082;">Удалить квиз</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            <p class="text-muted">Всего вопросов: <strong>{{ quiz.questions|length }}</strong></p>
+            <hr style="border-color: #555;">
+            
+            {% for q in quiz.questions %}
+                <div class="mb-4">
+                    <h4>Вопрос {{ loop.index }}: {{ q.text }}</h4>
+                    <p class="small text-muted">Время на ответ: {% if q.time_limit > 0 %}{{ q.time_limit }} сек.{% else %}Без ограничений{% endif %}</p>
+                    
+                    <ul class="list-group">
+                        {% for opt in q.options %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ opt.text }}
+                                {% if is_owner and opt.is_correct %}
+                                    <span class="correct">✓ Правильный ответ</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+
+            <div class="mt-4">
+                <a href="/dashboard" class="btn btn-primary">Вернуться на главную</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

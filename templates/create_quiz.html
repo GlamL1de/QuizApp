@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Создание квиза</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: #e0e0e0; }
+        .card { background-color: #1e1e1e; border: 1px solid #6a0dad; }
+        h2, h4 { color: #b565ff; }
+        
+        .form-control, .form-select, .form-control:focus, .form-select:focus { 
+            background-color: #2c2c2c !important; border: 1px solid #555 !important; color: #ffffff !important; 
+        }
+        .form-control::placeholder { color: #aaaaaa !important; opacity: 1; }
+        label { color: #e0e0e0; font-size: 0.9rem; }
+        
+        .btn-primary { background-color: #6a0dad; border-color: #6a0dad; color: white; }
+        .btn-primary:hover { background-color: #8a2be2; border-color: #8a2be2; }
+        .btn-success { background-color: #4b0082; border-color: #4b0082; color: white; }
+        .btn-success:hover { background-color: #6a0dad; border-color: #6a0dad; }
+        .btn-secondary { background-color: #333; border-color: #555; color: white;}
+        .btn-secondary:hover { background-color: #555; border-color: #777; }
+
+        .question-block { border-left: 4px solid #8a2be2; padding: 20px; margin-bottom: 20px; }
+        .form-check-input:checked { background-color: #8a2be2; border-color: #8a2be2; }
+        
+        .question-wrapper { display: none; }
+        .question-wrapper.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5 mb-5">
+        <!-- Меняем заголовок в зависимости от режима -->
+        <h2>{% if is_edit %}Редактирование квиза: {% else %}Создание нового квиза: {% endif %}{{ title }}</h2>
+        
+        <!-- Меняем action в зависимости от режима -->
+        <form action="{% if is_edit %}/quizzes/{{ quiz_id }}/update_quiz{% else %}/quizzes/save_quiz{% endif %}" method="POST" id="quizForm">
+            <input type="hidden" name="title" value="{{ title }}">
+            
+            <div id="questions-container"></div>
+
+            <div id="error-message" class="text-danger mb-3" style="display: none; font-weight: bold;"></div>
+
+            <!-- Навигация -->
+            <div class="d-flex justify-content-between mt-4">
+                <div>
+                    <button type="button" class="btn btn-secondary" id="btn-prev" onclick="prevQuestion()" style="display: none;">&larr; Назад</button>
+                    <button type="button" class="btn btn-success" id="btn-next" onclick="nextQuestion()" style="display: none;">Вперед &rarr;</button>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-success me-2" onclick="addQuestion()" id="btn-add">+ Добавить вопрос</button>
+                    <button type="button" class="btn btn-primary" onclick="validateAndSubmit()" id="btn-finish">{% if is_edit %}Сохранить изменения{% else %}Завершить создание{% endif %}</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        let questionCount = 0;
+        let currentQuestionIndex = 0;
+        const totalQuestionsToShow = () => document.querySelectorAll('.question-wrapper').length;
+
+        function addQuestion() {
+            // Проверяем предыдущий вопрос только если это создание нового (или если уже есть вопросы)
+            if (questionCount > 0) {
+                const currentWrapper = document.querySelector(`#question-wrapper-${currentQuestionIndex}`);
+                if (!validateSingleQuestion(currentWrapper)) return; 
+            }
+
+            questionCount++;
+            const container = document.getElementById('questions-container');
+            const qId = 'q_' + questionCount;
+            
+            const questionHtml = `
+                <div class="card mb-3 question-wrapper" id="question-wrapper-${questionCount - 1}">
+                    <div class="question-block">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="mb-0">Вопрос ${questionCount}</h4>
+                            <button type="button" class="btn btn-sm btn-outline-danger" style="border-color: #ff4444; color: #ff4444;" onclick="deleteThisQuestion(${questionCount - 1})">Удалить вопрос</button>
+                        </div>
+                        <input type="text" name="question_text[]" class="form-control mb-3" placeholder="Текст вопроса">
+                        
+                        <p class="text-warning small mb-3">
+                            <strong>Подсказка:</strong> Чтобы пометить правильный ответ, поставьте галочку рядом с ним.
+                        </p>
+                        
+                        <div class="row mb-2">
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="1" checked>
+                                <input type="text" name="option_1[]" class="form-control" placeholder="Вариант 1">
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="2">
+                                <input type="text" name="option_2[]" class="form-control" placeholder="Вариант 2">
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="3">
+                                <input type="text" name="option_3[]" class="form-control" placeholder="Вариант 3">
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="4">
+                                <input type="text" name="option_4[]" class="form-control" placeholder="Вариант 4">
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="5">
+                                <input type="text" name="option_5[]" class="form-control" placeholder="Вариант 5">
+                            </div>
+                            <div class="col-md-6 d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="correct_option_${qId}" value="6">
+                                <input type="text" name="option_6[]" class="form-control" placeholder="Вариант 6">
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4 border-top border-secondary pt-3">
+                            <div class="col-12 mb-2">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="enable_timer_${qId}" onchange="toggleTimer('${qId}')">
+                                    <label class="form-check-label text-light" for="enable_timer_${qId}">Ограничить время на ответ?</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6" id="timer_select_container_${qId}" style="display: none;">
+                                <label class="small">Выберите время:</label>
+                                <select name="time_limit[]" class="form-select" id="time_limit_${qId}" disabled>
+                                    <option value="10">10 секунд</option>
+                                    <option value="20">20 секунд</option>
+                                    <option value="30">30 секунд</option>
+                                    <option value="40">40 секунд</option>
+                                    <option value="50">50 секунд</option>
+                                    <option value="60">1 минута</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', questionHtml);
+            showQuestion(questionCount - 1); 
+        }
+
+        function showQuestion(index) {
+            const wrappers = document.querySelectorAll('.question-wrapper');
+            wrappers.forEach((w, i) => {
+                if (i === index) w.classList.add('active');
+                else w.classList.remove('active');
+            });
+            currentQuestionIndex = index;
+            updateNavButtons();
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < totalQuestionsToShow() - 1) {
+                const currentWrapper = document.querySelector(`#question-wrapper-${currentQuestionIndex}`);
+                if (!validateSingleQuestion(currentWrapper)) return;
+                
+                showQuestion(currentQuestionIndex + 1);
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                showQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+        function updateNavButtons() {
+            const total = totalQuestionsToShow();
+            const prevBtn = document.getElementById('btn-prev');
+            const nextBtn = document.getElementById('btn-next');
+            const addBtn = document.getElementById('btn-add');
+            
+            prevBtn.style.display = (currentQuestionIndex > 0) ? 'inline-block' : 'none';
+            
+            if (currentQuestionIndex < total - 1) {
+                nextBtn.style.display = 'inline-block';
+                addBtn.style.display = 'none'; 
+            } else {
+                nextBtn.style.display = 'none';
+                addBtn.style.display = 'inline-block'; 
+            }
+        }
+
+        function toggleTimer(qId) {
+            const checkbox = document.getElementById(`enable_timer_${qId}`);
+            const selectContainer = document.getElementById(`timer_select_container_${qId}`);
+            const select = document.getElementById(`time_limit_${qId}`);
+            
+            if (checkbox.checked) {
+                selectContainer.style.display = 'block';
+                select.disabled = false;
+            } else {
+                selectContainer.style.display = 'none';
+                select.disabled = true;
+            }
+        }
+
+        function validateSingleQuestion(block) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.style.display = 'none';
+
+            const questionTextInput = block.querySelector('input[name="question_text[]"]');
+            if (!questionTextInput.value.trim()) {
+                errorDiv.textContent = "Пожалуйста, заполните текст самого вопроса!";
+                errorDiv.style.display = 'block';
+                questionTextInput.focus();
+                return false;
+            }
+
+            const textInputs = block.querySelectorAll('input[type="text"]:not([name="question_text[]"])');
+            let filledCount = 0;
+            textInputs.forEach(input => { if (input.value.trim() !== '') filledCount++; });
+
+            if (filledCount < 3) {
+                errorDiv.textContent = "У вопроса должно быть от 3х вариантов ответа!";
+                errorDiv.style.display = 'block';
+                return false;
+            }
+
+            const checkedRadio = block.querySelector('input[type="radio"]:checked');
+            if (checkedRadio) {
+                const selectedInput = block.querySelector(`input[name="option_${checkedRadio.value}[]"]`);
+                if (selectedInput && !selectedInput.value.trim()) {
+                    errorDiv.textContent = "Вы отметили галочкой пустой вариант ответа! Заполните его или выберите другой.";
+                    errorDiv.style.display = 'block';
+                    selectedInput.focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function validateAndSubmit() {
+            const wrappers = document.querySelectorAll('.question-wrapper');
+            let hasValidQuestions = false;
+
+            for (let i = 0; i < wrappers.length; i++) {
+                const block = wrappers[i];
+                const questionText = block.querySelector('input[name="question_text[]"]').value.trim();
+                const textInputs = block.querySelectorAll('input[type="text"]:not([name="question_text[]"])');
+                
+                let filledOptions = 0;
+                textInputs.forEach(input => { if (input.value.trim() !== '') filledOptions++; });
+                
+                if (!questionText && filledOptions === 0) {
+                    continue; 
+                }
+
+                if (!validateSingleQuestion(block)) {
+                    showQuestion(i); 
+                    return;
+                }
+                hasValidQuestions = true; 
+            }
+
+            if (!hasValidQuestions) {
+                alert("Вы не добавили ни одного вопроса с вариантами ответов!");
+                return;
+            }
+
+            wrappers.forEach(block => {
+                const questionText = block.querySelector('input[name="question_text[]"]').value.trim();
+                const textInputs = block.querySelectorAll('input[type="text"]:not([name="question_text[]"])');
+                let filledOptions = 0;
+                textInputs.forEach(input => { if (input.value.trim() !== '') filledOptions++; });
+                
+                if (!questionText && filledOptions === 0) {
+                    block.remove(); 
+                }
+            });
+
+            document.getElementById('quizForm').submit();
+        }
+        
+
+                function deleteThisQuestion(index) {
+            if (!confirm("Вы уверены, что хотите удалить этот вопрос?")) return;
+            
+            const wrapper = document.getElementById(`question-wrapper-${index}`);
+            if (wrapper) {
+                wrapper.remove();
+                
+                // Пересчитываем индексы оставшихся вопросов
+                const wrappers = document.querySelectorAll('.question-wrapper');
+                wrappers.forEach((w, i) => {
+                    w.id = `question-wrapper-${i}`;
+                    // Переименовываем заголовки и радиокнопки
+                    const h4 = w.querySelector('h4');
+                    if (h4) h4.textContent = `Вопрос ${i + 1}`;
+                    
+                    // Обновляем name у радиокнопок, чтобы они не конфликтовали
+                    const radios = w.querySelectorAll('input[type="radio"]');
+                    radios.forEach(radio => {
+                        const oldName = radio.name; // correct_option_q_1
+                        const newName = `correct_option_q_${i + 1}`;
+                        radio.name = newName;
+                    });
+                });
+
+                // Если удалили все вопросы, создаем один новый пустой
+                if (wrappers.length === 0) {
+                    questionCount = 0;
+                    addQuestion();
+                } else {
+                    // Показываем предыдущий или первый вопрос
+                    if (index >= wrappers.length) {
+                        showQuestion(wrappers.length - 1);
+                    } else {
+                        showQuestion(index);
+                    }
+                }
+            }
+        }
+        
+        // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+        window.onload = function() {
+            {% if is_edit %}
+                // Загружаем существующие вопросы для редактирования
+                const existingData = {{ existing_questions|tojson }};
+                
+                if (existingData.length > 0) {
+                    existingData.forEach((qData, index) => {
+                        addQuestion(); 
+                        const currentWrapper = document.getElementById(`question-wrapper-${index}`);
+                        
+                        currentWrapper.querySelector('input[name="question_text[]"]').value = qData.text;
+                        
+                        qData.options.forEach((optText, optIdx) => {
+                            const optInput = currentWrapper.querySelector(`input[name="option_${optIdx + 1}[]"]`);
+                            if(optInput) optInput.value = optText;
+                        });
+
+                        const radioToCheck = currentWrapper.querySelector(`input[name="correct_option_q_${index + 1}"][value="${qData.correct_idx}"]`);
+                        if (radioToCheck) radioToCheck.checked = true;
+
+                        if (qData.time_limit > 0) {
+                            const checkbox = document.getElementById(`enable_timer_q_${index + 1}`);
+                            checkbox.checked = true;
+                            toggleTimer(`q_${index + 1}`); 
+                            document.getElementById(`time_limit_q_${index + 1}`).value = qData.time_limit;
+                        }
+                    });
+                    showQuestion(0);
+                } else {
+                    addQuestion(); 
+                }
+            {% else %}
+                // Если это создание нового квиза, просто добавляем первый вопрос
+                addQuestion();
+            {% endif %}
+        };
+    </script>
+</body>
+</html>
