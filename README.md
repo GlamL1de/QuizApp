@@ -65,8 +65,8 @@ quizApp/
 Откройте терминал (CMD или PowerShell) и перейдите в папку с проектом:
 
 
-```text
-bash
+
+```bash
 
 cd путь/к/папке/quizApp
 ```
@@ -74,8 +74,8 @@ cd путь/к/папке/quizApp
 Выполните команду для сборки и запуска контейнеров в фоновом режиме:
 
 
-```text
-bash
+
+```bash
 
 docker compose up --build -d
 ```
@@ -83,8 +83,8 @@ docker compose up --build -d
 Дождитесь завершения сборки (около 1-2 минут). Проверить статус контейнеров можно командой:
 
 
-```text
-bash
+
+```bash
 
 docker compose ps
 ```
@@ -101,9 +101,9 @@ docker compose ps
 
 Чтобы остановить приложение, выполните:
 
-```text
 
-bash
+
+```bash
 
 docker compose down
 ```
@@ -121,8 +121,8 @@ docker compose down
 Установите зависимости:
 
 
-```text
-bash
+
+```bash
 
 pip install -r requirements.txt
 ```
@@ -130,8 +130,7 @@ pip install -r requirements.txt
 Запустите приложение:
 
 
-```text
-bash
+```bash
 
 python app.py
 ```
