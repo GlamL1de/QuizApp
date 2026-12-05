@@ -1,3 +1,4 @@
+import os
 from flask import Flask, request, jsonify, render_template, redirect, url_for, session, flash
 from flask_jwt_extended import (
     JWTManager, create_access_token, jwt_required, get_jwt_identity, get_jwt
@@ -6,7 +7,10 @@ from models import db, User, Quiz, Question, Option, TokenBlocklist
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'ui-secret-key'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql+psycopg2://postgres@localhost:5432/quizdb'
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
+    'DATABASE_URL', 
+    'postgresql+psycopg2://postgres@localhost:5432/quizdb'
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['JSON_AS_ASCII'] = False
 app.config['JWT_SECRET_KEY'] = 'super-secret-key'
@@ -178,6 +182,21 @@ def ui_create_quiz():
     return redirect(url_for('dashboard'))
 
 if __name__ == '__main__':
+    import time
+    from sqlalchemy import text
+    
     with app.app_context():
-        db.create_all()
-    app.run(host='127.0.0.1', port=5000, debug=True)
+        # Делаем до 10 попыток подключения к БД с интервалом в 3 секунды
+        for i in range(10):
+            try:
+                # Пробуем сделать простой запрос к базе
+                db.session.execute(text('SELECT 1'))
+                print("Успешное подключение к базе данных!")
+                db.create_all()
+                break # Если подключились — выходим из цикла
+            except Exception as e:
+                print(f"База данных еще не готова (попытка {i+1}/10). Ждем 3 секунды...")
+                time.sleep(3)
+    
+    # Запуск сервера
+    app.run(host='0.0.0.0', port=5000, debug=True)
