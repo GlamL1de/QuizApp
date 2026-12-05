@@ -17,21 +17,40 @@ class User(db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
+    def to_dict(self):
+        return {"id": self.id, "email": self.email, "name": self.name, "role": self.role}
+
 class Quiz(db.Model):
     __tablename__ = 'quizzes'
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
-    
+    questions = db.relationship('Question', backref='quiz', cascade="all, delete-orphan", lazy=True)
+
+    def to_dict(self):
+        return {"id": self.id, "title": self.title, "created_by": self.created_by}
+
 class Question(db.Model):
     __tablename__ = 'questions'
     id = db.Column(db.Integer, primary_key=True)
     quiz_id = db.Column(db.Integer, db.ForeignKey('quizzes.id'), nullable=False)
     text = db.Column(db.Text, nullable=False)
-    
+    options = db.relationship('Option', backref='question', cascade="all, delete-orphan", lazy=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id, 
+            "quiz_id": self.quiz_id,
+            "text": self.text,
+            "options": [o.to_dict() for o in self.options]
+        }
+
 class Option(db.Model):
     __tablename__ = 'options'
     id = db.Column(db.Integer, primary_key=True)
     question_id = db.Column(db.Integer, db.ForeignKey('questions.id'), nullable=False)
     text = db.Column(db.String(500), nullable=False)
     is_correct = db.Column(db.Boolean, default=False)
+
+    def to_dict(self):
+        return {"id": self.id, "text": self.text, "is_correct": self.is_correct}
