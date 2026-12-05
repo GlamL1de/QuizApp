@@ -24,6 +24,7 @@ class Quiz(db.Model):
     __tablename__ = 'quizzes'
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True) # <-- Добавили
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
     questions = db.relationship('Question', backref='quiz', cascade="all, delete-orphan", lazy=True)
 
@@ -35,6 +36,7 @@ class Question(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     quiz_id = db.Column(db.Integer, db.ForeignKey('quizzes.id'), nullable=False)
     text = db.Column(db.Text, nullable=False)
+    time_limit = db.Column(db.Integer, default=30) # <-- Добавили (время в секундах)
     options = db.relationship('Option', backref='question', cascade="all, delete-orphan", lazy=True)
 
     def to_dict(self):
@@ -42,6 +44,7 @@ class Question(db.Model):
             "id": self.id, 
             "quiz_id": self.quiz_id,
             "text": self.text,
+            "time_limit": self.time_limit,
             "options": [o.to_dict() for o in self.options]
         }
 

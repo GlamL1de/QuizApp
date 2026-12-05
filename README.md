@@ -55,7 +55,7 @@ quizApp/
 │   └── dashboard.html     # Панель управления квизами
 
 └── README.md              # Документация проекта
-```
+
 🚀 Как запустить проект
 
 У вас должно быть установлено и запущено приложение Docker Desktop.
@@ -66,28 +66,25 @@ quizApp/
 
 
 
-```bash
+bash
 
 cd путь/к/папке/quizApp
-```
 
 Выполните команду для сборки и запуска контейнеров в фоновом режиме:
 
 
 
-```bash
+bash
 
 docker compose up --build -d
-```
 
 Дождитесь завершения сборки (около 1-2 минут). Проверить статус контейнеров можно командой:
 
 
 
-```bash
+bash
 
 docker compose ps
-```
 
 (Вы должны увидеть два запущенных контейнера: web и db со статусом Up).
 
@@ -103,10 +100,9 @@ docker compose ps
 
 
 
-```bash
+bash
 
 docker compose down
-```
 
 🖥️ Как запустить локально (без Docker)
 
@@ -122,18 +118,17 @@ docker compose down
 
 
 
-```bash
+bash
 
 pip install -r requirements.txt
-```
 
 Запустите приложение:
 
 
-```bash
+
+bash
 
 python app.py
-```
 
 (Сервер запустится на http://127.0.0.1:5000).
 
