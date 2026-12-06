@@ -63,3 +63,17 @@ class TokenBlocklist(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     jti = db.Column(db.String(36), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=db.func.now())
+
+class QuizAttempt(db.Model):
+    __tablename__ = 'quiz_attempts'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    quiz_id = db.Column(db.Integer, db.ForeignKey('quizzes.id'), nullable=False)
+    score = db.Column(db.Integer, default=0)
+    total_questions = db.Column(db.Integer, default=0)
+    time_spent = db.Column(db.Integer, default=0) # Общее время в секундах
+    completed_at = db.Column(db.DateTime, default=db.func.now())
+
+    # Связи для удобного доступа
+    user = db.relationship('User', backref='attempts')
+    quiz = db.relationship('Quiz', backref='attempts')

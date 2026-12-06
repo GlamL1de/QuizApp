@@ -4,7 +4,7 @@ from flask import Flask, request, jsonify, render_template, redirect, url_for, s
 from flask_jwt_extended import (
     JWTManager, create_access_token, jwt_required, get_jwt_identity, get_jwt
 )
-from models import db, User, Quiz, Question, Option, TokenBlocklist
+from models import db, User, Quiz, Question, Option, TokenBlocklist, QuizAttempt
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'ui-secret-key'
@@ -19,6 +19,70 @@ app.config['JWT_SECRET_KEY'] = 'super-secret-key'
 
 jwt = JWTManager(app)
 db.init_app(app)
+
+
+def create_demo_data():
+    with app.app_context():
+        # Проверяем, есть ли уже демо-пользователь
+        user = User.query.filter_by(email='demo@test.com').first()
+        if not user:
+            # Если нет, создаем пользователя и квизы
+            user = User(email='demo@test.com', name='Демо Пользователь')
+            user.set_password('12345')
+            db.session.add(user)
+            db.session.commit()
+
+            # Квиз 1: Python (5 вопросов)
+            quiz1 = Quiz(title="Основы Python", created_by=user.id)
+            db.session.add(quiz1)
+            db.session.commit()
+
+            python_questions = [
+                {"text": "Какая функция используется для вывода текста на экран в Python?", "options": ["print()", "input()", "len()", "type()"], "correct": 0},
+                {"text": "Какой тип данных используется для хранения целых чисел?", "options": ["str", "int", "float", "list"], "correct": 1},
+                {"text": "Как создать список в Python?", "options": ["(1, 2, 3)", "[1, 2, 3]", "{1, 2, 3}", "<1, 2, 3>"], "correct": 1},
+                {"text": "Какой оператор используется для проверки равенства?", "options": ["=", "==", "!=", "=>"], "correct": 1},
+                {"text": "Что выведет код: print(2 ** 3)?", "options": ["6", "8", "9", "5"], "correct": 1}
+            ]
+
+            for q_data in python_questions:
+                q = Question(quiz_id=quiz1.id, text=q_data["text"], time_limit=20)
+                db.session.add(q)
+                db.session.commit()
+                for i, opt_text in enumerate(q_data["options"]):
+                    o = Option(question_id=q.id, text=opt_text, is_correct=(i == q_data["correct"]))
+                    db.session.add(o)
+                db.session.commit()
+
+            # Квиз 2: География (10 вопросов)
+            quiz2 = Quiz(title="Вокруг света", created_by=user.id)
+            db.session.add(quiz2)
+            db.session.commit()
+
+            geo_questions = [
+                {"text": "Столица Франции?", "options": ["Лондон", "Берлин", "Париж", "Мадрид"], "correct": 2},
+                {"text": "Самая длинная река в мире?", "options": ["Амазонка", "Нил", "Янцзы", "Миссисипи"], "correct": 1},
+                {"text": "На каком континенте находится Египет?", "options": ["Азия", "Африка", "Европа", "Австралия"], "correct": 1},
+                {"text": "Самое большое озеро в мире?", "options": ["Байкал", "Виктория", "Каспийское море", "Верхнее"], "correct": 2},
+                {"text": "Какая страна имеет самую большую площадь?", "options": ["Канада", "Китай", "США", "Россия"], "correct": 3},
+                {"text": "Столица Японии?", "options": ["Пекин", "Сеул", "Токио", "Бангкок"], "correct": 2},
+                {"text": "В какой стране находятся пирамиды Гизы?", "options": ["Мексика", "Египет", "Перу", "Индия"], "correct": 1},
+                {"text": "Какой океан самый большой?", "options": ["Атлантический", "Индийский", "Тихий", "Северный Ледовитый"], "correct": 2},
+                {"text": "Столица Австралии?", "options": ["Сидней", "Мельбурн", "Канберра", "Брисбен"], "correct": 2},
+                {"text": "Самая высокая гора в мире?", "options": ["Эльбрус", "Килиманджаро", "Эверест", "Монблан"], "correct": 2}
+            ]
+
+            for q_data in geo_questions:
+                q = Question(quiz_id=quiz2.id, text=q_data["text"], time_limit=15)
+                db.session.add(q)
+                db.session.commit()
+                for i, opt_text in enumerate(q_data["options"]):
+                    o = Option(question_id=q.id, text=opt_text, is_correct=(i == q_data["correct"]))
+                    db.session.add(o)
+                db.session.commit()
+            
+            print("Демо-данные (2 квиза) успешно добавлены в базу!")
+
 
 # --- ПРОВЕРКА BLACKLIST ---
 @jwt.token_in_blocklist_loader
@@ -164,9 +228,37 @@ def dashboard():
     if 'access_token' not in session:
         return redirect(url_for('index'))
     
-    # Получаем список квизов из БД
-    quizzes = Quiz.query.all()
-    return render_template('dashboard.html', quizzes=quizzes, name=session.get('user_name'))
+    search_query = request.args.get('q', '').strip()
+    
+    if search_query:
+        # Ищем по подстроке (ilike — регистронезависимый поиск)
+        quizzes = Quiz.query.filter(Quiz.title.ilike(f'%{search_query}%')).all()
+    else:
+        quizzes = Quiz.query.all()
+        
+    return render_template('dashboard.html', quizzes=quizzes, name=session.get('user_name'), search_query=search_query)
+
+@app.route('/my_quizzes')
+def my_quizzes():
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    
+    from flask_jwt_extended import decode_token
+    decoded = decode_token(session.get('access_token'))
+    current_user_id = int(decoded['sub'])
+    
+    search_query = request.args.get('q', '').strip()
+    
+    # Базовый запрос (только мои квизы)
+    query = Quiz.query.filter_by(created_by=current_user_id)
+    
+    # Если есть поисковый запрос, добавляем фильтр по названию
+    if search_query:
+        query = query.filter(Quiz.title.ilike(f'%{search_query}%'))
+        
+    user_quizzes = query.all()
+    
+    return render_template('my_quizzes.html', quizzes=user_quizzes, name=session.get('user_name'), search_query=search_query)
 
 
 @app.route('/quizzes/create_start', methods=['POST'])
@@ -238,7 +330,7 @@ def ui_save_quiz():
         
         db.session.commit()
 
-    return redirect(url_for('ui_view_quiz', quiz_id=quiz.id))
+    return redirect(url_for('ui_view_quiz', quiz_id=quiz.id, from_my='1'))
 
 
 # --- ПРОСМОТР СТАТИСТИКИ КВИЗА ---
@@ -252,15 +344,99 @@ def ui_view_quiz(quiz_id):
     if not quiz:
         return "Квиз не найден", 404
         
-    # Проверяем, является ли текущий пользователь создателем квиза
     from flask_jwt_extended import decode_token
     decoded = decode_token(session.get('access_token'))
     current_user_id = int(decoded['sub'])
-
-    # Если это создатель — показываем правильные ответы (is_owner=True)
+    
+    # Проверяем, является ли пользователь автором
     is_owner = (quiz.created_by == current_user_id)
     
-    return render_template('view_quiz.html', quiz=quiz, is_owner=is_owner)
+    # Проверяем, пришел ли пользователь из раздела "Мои квизы" (через параметр ?from_my=1 в URL)
+    from_my_quizzes = request.args.get('from_my') == '1'
+    
+    # Кнопки показываем только если это автор И он пришел из "Моих квизов"
+    show_controls = is_owner and from_my_quizzes
+    
+    return render_template('view_quiz.html', quiz=quiz, is_owner=is_owner, show_controls=show_controls, current_user_id=current_user_id)
+
+# --- ПРОХОЖДЕНИЕ КВИЗА ---
+
+@app.route('/quizzes/<int:quiz_id>/play')
+def ui_play_quiz(quiz_id):
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    quiz = db.session.get(Quiz, quiz_id)
+    if not quiz:
+        return "Квиз не найден", 404
+    return render_template('play_quiz.html', quiz=quiz)
+
+@app.route('/api/quizzes/<int:quiz_id>/submit', methods=['POST'])
+def api_submit_quiz(quiz_id):
+    if 'access_token' not in session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    from flask_jwt_extended import decode_token
+    decoded = decode_token(session.get('access_token'))
+    user_id = int(decoded['sub'])
+    
+    data = request.json
+    answers = data.get('answers', {})
+    time_spent = data.get('time_spent', 0)
+    
+    quiz = db.session.get(Quiz, quiz_id)
+    if not quiz:
+        return jsonify({"error": "Quiz not found"}), 404
+
+    score = 0
+    total_q = len(quiz.questions)
+    
+    for q in quiz.questions:
+        user_choice_id = answers.get(str(q.id))
+        correct_opt = next((opt for opt in q.options if opt.is_correct), None)
+        
+        if correct_opt and user_choice_id == correct_opt.id:
+            score += 1
+
+    # Сохраняем результат
+    attempt = QuizAttempt(
+        user_id=user_id,
+        quiz_id=quiz_id,
+        score=score,
+        total_questions=total_q,
+        time_spent=time_spent
+    )
+    db.session.add(attempt)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Success", 
+        "score": score, 
+        "total": total_q,
+        "attempt_id": attempt.id
+    }), 200
+
+@app.route('/my_results')
+def my_results():
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    
+    from flask_jwt_extended import decode_token
+    decoded = decode_token(session.get('access_token'))
+    user_id = int(decoded['sub'])
+    
+    attempts = QuizAttempt.query.filter_by(user_id=user_id).order_by(QuizAttempt.completed_at.desc()).all()
+    return render_template('my_results.html', attempts=attempts, name=session.get('user_name'))
+
+@app.route('/results/<int:attempt_id>')
+def view_result_details(attempt_id):
+    if 'access_token' not in session:
+        return redirect(url_for('index'))
+    
+    attempt = db.session.get(QuizAttempt, attempt_id)
+    if not attempt:
+        return "Результат не найден", 404
+        
+    return render_template('result_details.html', attempt=attempt)
 
 # --- РЕДАКТИРОВАНИЕ ---
 
@@ -347,7 +523,7 @@ def ui_update_quiz(quiz_id):
                 q.options[0].is_correct = True
         db.session.commit()
 
-    return redirect(url_for('ui_view_quiz', quiz_id=quiz.id))
+    return redirect(url_for('ui_view_quiz', quiz_id=quiz.id, from_my='1'))
 
 @app.route('/quizzes/<int:quiz_id>/delete', methods=['POST'])
 def ui_delete_quiz_full(quiz_id):
@@ -357,7 +533,7 @@ def ui_delete_quiz_full(quiz_id):
     if quiz:
         db.session.delete(quiz)
         db.session.commit()
-    return redirect(url_for('dashboard'))
+    return redirect(url_for('my_quizzes'))
 
 @app.route('/questions/<int:question_id>/delete', methods=['POST'])
 def ui_delete_question(question_id):
@@ -373,7 +549,9 @@ def ui_delete_question(question_id):
 
 if __name__ == '__main__':
     with app.app_context():
-        db.create_all()
+        db.create_all() # Создаем таблицы, если их нет
     
-    print("Сервер запускается...") # <-- Проверка
+    create_demo_data() # Запускаем проверку и добавление демо-данных
+    
+    print("Сервер запускается...")
     app.run(host='0.0.0.0', port=5000, debug=True)
