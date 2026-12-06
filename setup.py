@@ -5,9 +5,9 @@ from models import db
 
 def setup_database():
     print("--- Автоматическая настройка базы данных ---")
-    password = input("Введите пароль пользователя 'postgres' (который вы задали при установке PostgreSQL): ")
+    password = input("Введите пароль пользователя 'postgres' (заданный при установке PostgreSQL): ")
     
-    # 1. Подключаемся к стандартной базе 'postgres', чтобы создать нашу 'quizdb'
+    # 1. Подключаемся к стандартной базе 'postgres', чтобы создать 'quizdb'
     try:
         conn = psycopg2.connect(
             dbname='postgres',
@@ -43,8 +43,9 @@ def setup_database():
         # Обновляем пароль в настройках приложения на тот, что ввел пользователь
         app.config['SQLALCHEMY_DATABASE_URI'] = f'postgresql+psycopg2://postgres:{password}@localhost:5432/quizdb'
         db.create_all()
+    
     print("Все таблицы успешно созданы!")
-    print("\n--- Настройка завершена! Теперь вы можете запустить сайт командой: python app.py ---")
+    print("\nНастройка завершена! Теперь вы можете запустить сайт командой: python app.py")
 
 if __name__ == '__main__':
     setup_database()
