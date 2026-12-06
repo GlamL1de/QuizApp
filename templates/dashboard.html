@@ -36,17 +36,24 @@
             color: #b565ff;
             margin-bottom: 20px;
         }
+        
+        /* Стили для поисковой строки с приоритетом */
         .form-control {
-            background-color: #2c2c2c;
-            border: 1px solid #444;
-            color: #fff;
+            background-color: #2c2c2c !important;
+            border: 1px solid #444 !important;
+            color: #ffffff !important;
+        }
+        .form-control::placeholder { 
+            color: #aaaaaa !important; 
+            opacity: 1; 
         }
         .form-control:focus {
-            background-color: #2c2c2c;
-            color: #fff;
-            border-color: #8a2be2;
-            box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25);
+            background-color: #2c2c2c !important;
+            color: #fff !important;
+            border-color: #8a2be2 !important;
+            box-shadow: 0 0 0 0.25rem rgba(138, 43, 226, 0.25) !important;
         }
+        
         .btn-primary {
             background-color: #6a0dad;
             border-color: #6a0dad;
@@ -87,13 +94,26 @@
         <div class="row">
             <!-- Список квизов -->
             <div class="col-md-8">
-                <h3>Список квизов</h3>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3>Все доступные квизы</h3>
+                    <a href="/my_quizzes" class="btn btn-outline-light btn-sm">Мои квизы</a>
+                    <a href="/my_results" class="btn btn-outline-light btn-sm me-2">Моя статистика</a>
+                </div>
+                <!-- Форма поиска -->
+                <form action="/dashboard" method="GET" class="mb-4">
+                    <div class="input-group">
+                        <input type="text" name="q" class="form-control" placeholder="Поиск по названию..." value="{{ search_query }}">
+                        <button type="submit" class="btn btn-primary">Найти</button>
+                        {% if search_query %}
+                            <a href="/dashboard" class="btn btn-outline-light">Сбросить</a>
+                        {% endif %}
+                    </div>
+                </form>
                 <ul class="list-group mb-3">
                     {% for quiz in quizzes %}
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             {{ quiz.title }}
                             <div>
-                                <span class="badge me-2">ID: {{ quiz.id }}</span>
                                 <a href="/quizzes/{{ quiz.id }}/view" class="btn btn-sm btn-outline-light">Статистика</a>
                             </div>
                         </li>

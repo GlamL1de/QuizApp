@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>История прохождений</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #121212; color: #e0e0e0; }
+        .card { background-color: #1e1e1e; border: 1px solid #6a0dad; }
+        h3 { color: #b565ff; }
+        .list-group-item { background-color: #1e1e1e; color: #e0e0e0; border-color: #333; border-left: 4px solid #6a0dad; }
+        .btn-primary { background-color: #6a0dad; border-color: #6a0dad; }
+        .btn-outline-light { color: #b565ff; border-color: #b565ff; }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3>Мои результаты</h3>
+            <a href="/dashboard" class="btn btn-outline-light btn-sm">← На главную</a>
+        </div>
+
+        <ul class="list-group">
+            {% for attempt in attempts %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ attempt.quiz.title }}</strong>
+                        <br>
+                        <small class="text-muted">Пройден: {{ attempt.completed_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success mb-2">Правильно: {{ attempt.score }} из {{ attempt.total_questions }}</span>
+                        <br>
+                        <a href="/results/{{ attempt.id }}" class="btn btn-sm btn-outline-light">Детали</a>
+                    </div>
+                </li>
+            {% else %}
+                <li class="list-group-item text-muted text-center py-4">Вы еще не проходили ни одного квиза.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</body>
+</html>
