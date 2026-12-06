@@ -68,7 +68,6 @@ quizApp/
 
 
 ```bash
-
 cd путь/к/папке/quizApp
 ```
 
@@ -77,7 +76,6 @@ cd путь/к/папке/quizApp
 
 
 ```bash
-
 docker compose up --build -d
 ```
 
@@ -86,7 +84,6 @@ docker compose up --build -d
 
 
 ```bash
-
 docker compose ps
 ```
 
@@ -105,7 +102,6 @@ docker compose ps
 
 
 ```bash
-
 docker compose down
 ```
 
@@ -124,7 +120,6 @@ docker compose down
 
 
 ```bash
-
 pip install -r requirements.txt
 ```
 
@@ -133,7 +128,6 @@ pip install -r requirements.txt
 
 
 ```bash
-
 python app.py
 ```
 
